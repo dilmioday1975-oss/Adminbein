@@ -57,12 +57,20 @@ jobs:
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+      - name: Upload admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DILBEIN-admin-apk
+          path: ${{ env.PROJECT_DIR }}/admin/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
       - name: Publish APK to Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp "$PROJECT_DIR"/app/build/outputs/apk/debug/*.apk DILBEIN.apk
-          gh release create "build-${{ github.run_number }}-${{ github.run_attempt }}" DILBEIN.apk \
+          cp "$PROJECT_DIR"/admin/build/outputs/apk/debug/*.apk DILBEIN-Admin.apk
+          gh release create "build-${{ github.run_number }}-${{ github.run_attempt }}" DILBEIN.apk DILBEIN-Admin.apk \
             --repo "${{ github.repository }}" \
             --title "DILBEIN build ${{ github.run_number }}" \
             --notes "Debug APK built from ${{ github.sha }}"
