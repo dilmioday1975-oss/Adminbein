@@ -15,8 +15,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Works with an uploaded .zip or with extracted files.
+      # Works with a .zip (with or without a password) or with extracted files.
+      # The password comes from the repository secret ZIP_PASSWORD.
       - name: Prepare project
+        env:
+          ZIP_PASSWORD: ${{ secrets.ZIP_PASSWORD }}
         run: |
           set -e
           src="$GITHUB_WORKSPACE"
@@ -24,7 +27,8 @@ jobs:
           if [ -n "$zip_file" ]; then
             src="$RUNNER_TEMP/proj"
             mkdir -p "$src"
-            unzip -q "$zip_file" -d "$src"
+            7z x -y -p"$ZIP_PASSWORD" -o"$src" "$zip_file" > /dev/null \
+              || { echo "::error::Could not extract $zip_file. Check the ZIP_PASSWORD secret."; exit 1; }
           fi
           settings=$(find "$src" -name settings.gradle.kts -not -path '*/__MACOSX/*' | head -n 1)
           [ -n "$settings" ] || { echo "settings.gradle.kts not found"; exit 1; }
@@ -50,20 +54,7 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         run: gradle assembleDebug --stacktrace
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: DILBEIN-debug-apk
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-
-      - name: Upload admin APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: DILBEIN-admin-apk
-          path: ${{ env.PROJECT_DIR }}/admin/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-
+      # Releases give the .apk files as they are, without zipping them.
       - name: Publish APK to Releases
         env:
           GH_TOKEN: ${{ github.token }}
@@ -83,6 +74,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Prepare dashboard
+        env:
+          ZIP_PASSWORD: ${{ secrets.ZIP_PASSWORD }}
         run: |
           set -e
           src="$GITHUB_WORKSPACE"
@@ -90,7 +83,8 @@ jobs:
           if [ -n "$zip_file" ]; then
             src="$RUNNER_TEMP/proj"
             mkdir -p "$src"
-            unzip -q "$zip_file" -d "$src"
+            7z x -y -p"$ZIP_PASSWORD" -o"$src" "$zip_file" > /dev/null \
+              || { echo "::error::Could not extract $zip_file. Check the ZIP_PASSWORD secret."; exit 1; }
           fi
           page=$(find "$src" -path '*/dashboard/index.html' -not -path '*/__MACOSX/*' | head -n 1)
           [ -n "$page" ] || { echo "dashboard not found"; exit 1; }
